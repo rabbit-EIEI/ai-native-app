@@ -81,7 +81,7 @@ function Navbar() {
                         className="h-16 w-auto object-contain"
                         priority
                     />
-                    <span className="text-lg font-bold">ร้านยางถูกสายไหม</span>
+                    <span className="hidden md:block text-lg font-bold">ร้านยางถูกสายไหม</span>
                 </Link>
 
                 {/* Desktop Navigation */}
