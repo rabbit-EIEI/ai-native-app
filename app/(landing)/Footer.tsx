@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Sparkles } from "lucide-react"
+import Image from "next/image"
 
 export default function Footer() {
     return (
@@ -8,13 +8,18 @@ export default function Footer() {
                 <div className="grid gap-8 md:grid-cols-3">
                     {/* Brand */}
                     <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-purple-600" />
-                            <span className="text-lg font-bold">AI Native App</span>
+                        <div className="mb-3 flex items-center gap-3">
+                            <Image
+                                src="/logo.png"
+                                alt="ยางถูก.com Logo"
+                                width={60}
+                                height={48}
+                                className="h-12 w-auto object-contain"
+                            />
+                            <span className="text-lg font-bold">ยางถูกดอดคอม</span>
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                            AI-Native Application สร้างจากหลักสูตร
-                            Next.js 16: The AI-Native Developer Masterclass
+                            ศูนย์รวมยางรถยนต์และล้อแม็กซ์และยางคุณภาพดีราคาถูก
                         </p>
                     </div>
 
@@ -50,10 +55,15 @@ export default function Footer() {
                         <h3 className="mb-3 font-semibold">ติดต่อ</h3>
                         <ul className="space-y-2 text-sm text-muted-foreground">
                             <li>IT Genius Engineering</li>
-                            <li>อ.สามิตร โกยม</li>
+                            <li>อ.ต่าย วชิระ สารพัฒนา</li>
                             <li>
-                                <a href="https://www.itgenius.co.th" className="text-purple-500 hover:text-purple-400 transition-colors">
-                                    www.itgenius.co.th
+                                <a
+                                    href="https://www.xn--12cl9b5b9dyb.com/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-yellow-600 hover:text-yellow-500 dark:text-yellow-400 dark:hover:text-yellow-300 transition-colors"
+                                >
+                                    www.ยางถูก.com
                                 </a>
                             </li>
                         </ul>
@@ -62,7 +72,7 @@ export default function Footer() {
 
                 <div className="mt-10 border-t pt-6 text-center text-sm text-muted-foreground">
                     <p>© 2026 AI Native App — Next.js 16: The AI-Native Developer Masterclass</p>
-                    <p className="mt-1">โดย อ.สามิตร โกยม (IT Genius Engineering)</p>
+                    <p className="mt-1">ยางถูกดอดคอม (โดย Mr.Vachira Sarapattana)</p>
                 </div>
             </div>
         </footer>

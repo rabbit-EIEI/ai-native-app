@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 
 export default function Hero() {
     return (
-        <section id="home" className="relative flex min-h-screen flex-col items-center justify-center px-6 pt-14">
+        <section id="home" className="relative flex min-h-screen flex-col items-center justify-center px-6 pt-24">
             {/* Background gradient */}
             <div className="absolute inset-0 -z-10 overflow-hidden">
                 <div className="absolute left-1/2 top-0 -translate-x-1/2 h-150 w-225 rounded-full bg-purple-500/10 blur-3xl" />

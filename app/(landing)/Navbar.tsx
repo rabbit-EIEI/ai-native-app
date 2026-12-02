@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react"
-import { Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 // Theme store for managing dark mode
@@ -70,11 +70,18 @@ function Navbar() {
 
     return (
         <header className="fixed left-0 top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
-            <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+            <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-6">
                 {/* Logo */}
-                <Link href="/#home" className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-purple-600" />
-                    <span className="text-lg font-bold">AI Native App</span>
+                <Link href="/#home" className="flex items-center gap-3">
+                    <Image
+                        src="/logo.png"
+                        alt="ยางถูก.com Logo"
+                        width={60}
+                        height={48}
+                        className="h-16 w-auto object-contain"
+                        priority
+                    />
+                    <span className="text-lg font-bold">ร้านยางถูกสายไหม</span>
                 </Link>
 
                 {/* Desktop Navigation */}
