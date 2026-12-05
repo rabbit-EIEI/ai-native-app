@@ -6,7 +6,7 @@ import { themeStore } from "@/lib/theme-store"
 import Image from "next/image"
 import Link from "next/link"
 
-export default function UserMenu() {
+export function UserMenu() {
     const { data: session, isPending } = useSession()
     const [isOpen, setIsOpen] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
@@ -157,3 +157,5 @@ export default function UserMenu() {
         </div>
     )
 }
+
+export default UserMenu
