@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { PanelLeftClose, PanelLeft, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useSession } from "@/lib/auth-client"
 import { sidebarData, bottomNavItems } from "./sidebar-data"
 import { NavSection } from "./nav-section"
 import { NavItem } from "./nav-item"
@@ -14,6 +15,15 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
     const [collapsed, setCollapsed] = useState(false)
+    const { data: session } = useSession()
+    const userRoles = ((session?.user as { role?: string })?.role || "user")
+        .split(",")
+        .map((r) => r.trim())
+
+    // กรอง section ตาม role ของผู้ใช้ (รองรับ multi-role)
+    const filteredSections = sidebarData.filter(
+        (section) => !section.allowedRoles || section.allowedRoles.some((r) => userRoles.includes(r))
+    )
 
     return (
         <aside
@@ -57,7 +67,7 @@ export function Sidebar({ className }: SidebarProps) {
             <div className="flex-1 overflow-y-auto">
                 <div className={cn("py-4", collapsed ? "px-1" : "px-3")}>
                     <div className="space-y-2">
-                        {sidebarData.map((section, index) => (
+                        {filteredSections.map((section, index) => (
                             <NavSection
                                 key={index}
                                 section={section}

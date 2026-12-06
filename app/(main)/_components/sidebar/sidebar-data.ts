@@ -22,6 +22,7 @@ export interface NavItemType {
 export interface NavSectionType {
     title?: string
     items: NavItemType[]
+    allowedRoles?: string[]  // ถ้าไม่กำหนด = ทุก role เห็น
 }
 
 export const sidebarData: NavSectionType[] = [
@@ -31,20 +32,24 @@ export const sidebarData: NavSectionType[] = [
         ],
     },
     {
+        // AI & Data — ทุก role เห็น (ไม่มี allowedRoles)
         title: "AI & Data",
         items: [
             { title: "Chat", href: "/chat", icon: MessageCircle },
         ],
     },
     {
+        // Management — เฉพาะ admin และ manager
         title: "Management",
         items: [
             { title: "Projects", href: "/management/projects", icon: PanelsTopLeft },
             { title: "Teams", href: "/management/teams", icon: Component },
             { title: "Leads", href: "/management/lead", icon: ClipboardList },
         ],
+        allowedRoles: ["admin", "manager"],
     },
     {
+        // Admin — เฉพาะ admin เท่านั้น
         title: "Admin",
         items: [
             { title: "Users", href: "/admin/users", icon: Users },
@@ -52,6 +57,7 @@ export const sidebarData: NavSectionType[] = [
             { title: "LINE Groups", href: "/admin/line-groups", icon: MessagesSquare },
             { title: "Settings", href: "/admin/settings", icon: Settings },
         ],
+        allowedRoles: ["admin"],
     },
 ]
 
