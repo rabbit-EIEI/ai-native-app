@@ -55,7 +55,7 @@ export default function LoginForm() {
                 } else {
                     setError(result.error.message || "เข้าสู่ระบบไม่สำเร็จ")
                 }
-            } else {
+            } else if (!(result.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
                 router.push("/dashboard");
             }
 

@@ -2,11 +2,15 @@
 
 import { useState } from "react"
 import { authClient, useSession } from "@/lib/auth-client"
-import { User, Mail, Save, Loader2, CheckCircle, AlertCircle, Lock, Eye, EyeOff } from "lucide-react"
+import {
+    User, Mail, Save, Loader2, CheckCircle, AlertCircle, Lock, Eye, EyeOff,
+    ShieldCheck, ShieldOff, QrCode, Copy, KeyRound, MailCheck, MailX, Send,
+} from "lucide-react"
 import Image from "next/image"
+import QRCode from "qrcode"
 
 export default function ProfileForm() {
-    const { data: session, isPending } = useSession()
+    const { data: session, isPending, refetch } = useSession()
 
     // ── Profile State ──────────────────────────────────────
     const [name, setName] = useState("")
@@ -14,6 +18,11 @@ export default function ProfileForm() {
     const [saving, setSaving] = useState(false)
     const [success, setSuccess] = useState("")
     const [error, setError] = useState("")
+
+    // ── Email Verification State ───────────────────────────
+    const [emailVerifySending, setEmailVerifySending] = useState(false)
+    const [emailVerifySuccess, setEmailVerifySuccess] = useState("")
+    const [emailVerifyError, setEmailVerifyError] = useState("")
 
     // ── Password State ─────────────────────────────────────
     const [currentPassword, setCurrentPassword] = useState("")
@@ -25,6 +34,21 @@ export default function ProfileForm() {
     const [passwordSaving, setPasswordSaving] = useState(false)
     const [passwordSuccess, setPasswordSuccess] = useState("")
     const [passwordError, setPasswordError] = useState("")
+
+    // ── TOTP State ─────────────────────────────────────────
+    const [totpStep, setTotpStep] = useState<"idle" | "setup" | "verify" | "done">("idle")
+    const [totpPassword, setTotpPassword] = useState("")
+    const [showTotpPassword, setShowTotpPassword] = useState(false)
+    const [qrDataUrl, setQrDataUrl] = useState("")
+    const [totpUri, setTotpUri] = useState("")
+    const [backupCodes, setBackupCodes] = useState<string[]>([])
+    const [verifyCode, setVerifyCode] = useState("")
+    const [totpLoading, setTotpLoading] = useState(false)
+    const [totpError, setTotpError] = useState("")
+    const [totpSuccess, setTotpSuccess] = useState("")
+    const [disablePassword, setDisablePassword] = useState("")
+    const [showDisablePassword, setShowDisablePassword] = useState(false)
+    const [disableLoading, setDisableLoading] = useState(false)
 
     // ── Initialize name from session ───────────────────────
     if (session && !nameInitialized) {
@@ -58,6 +82,31 @@ export default function ProfileForm() {
             setError("เกิดข้อผิดพลาดในการอัปเดต")
         } finally {
             setSaving(false)
+        }
+    }
+
+    // ── Email Verification Handler ─────────────────────────
+    const handleSendVerificationEmail = async () => {
+        setEmailVerifySending(true)
+        setEmailVerifyError("")
+        setEmailVerifySuccess("")
+
+        try {
+            const res = await authClient.sendVerificationEmail({
+                email: session?.user?.email || "",
+                callbackURL: "/auth/verify-email",
+            })
+
+            if (res.error) {
+                setEmailVerifyError(res.error.message || "เกิดข้อผิดพลาด")
+            } else {
+                setEmailVerifySuccess("ส่งอีเมลยืนยันสำเร็จ! กรุณาตรวจสอบอีเมลของคุณ")
+                setTimeout(() => setEmailVerifySuccess(""), 5000)
+            }
+        } catch {
+            setEmailVerifyError("เกิดข้อผิดพลาดในการส่งอีเมล")
+        } finally {
+            setEmailVerifySending(false)
         }
     }
 
@@ -104,6 +153,128 @@ export default function ProfileForm() {
         }
     }
 
+    // ── TOTP Handlers ──────────────────────────────────────
+    const handleEnableTotp = async () => {
+        if (!totpPassword) {
+            setTotpError("กรุณากรอกรหัสผ่านเพื่อเปิดใช้งาน 2FA")
+            return
+        }
+
+        setTotpLoading(true)
+        setTotpError("")
+
+        try {
+            const res = await authClient.twoFactor.enable({
+                password: totpPassword,
+            })
+
+            if (res.error) {
+                if (res.error.code === "INVALID_PASSWORD") {
+                    setTotpError("รหัสผ่านไม่ถูกต้อง")
+                    return
+                }
+                setTotpError(res.error.message || "เกิดข้อผิดพลาด")
+                return
+            }
+
+            if (res.data?.totpURI) {
+                const dataUrl = await QRCode.toDataURL(res.data.totpURI, {
+                    width: 200,
+                    margin: 2,
+                    color: { dark: "#000000", light: "#ffffff" },
+                })
+                setQrDataUrl(dataUrl)
+                setTotpUri(res.data.totpURI)
+                setBackupCodes(res.data.backupCodes ?? [])
+                setTotpStep("verify")
+            }
+        } catch {
+            setTotpError("เกิดข้อผิดพลาดในการเปิดใช้งาน 2FA")
+        } finally {
+            setTotpLoading(false)
+        }
+    }
+
+    const handleVerifyTotp = async () => {
+        if (!verifyCode || verifyCode.length !== 6) {
+            setTotpError("กรุณากรอกรหัส 6 หลักจากแอป Authenticator")
+            return
+        }
+
+        setTotpLoading(true)
+        setTotpError("")
+
+        try {
+            const res = await authClient.twoFactor.verifyTotp({
+                code: verifyCode,
+            })
+
+            if (res.error) {
+                if (res.error.code === "INVALID_CODE") {
+                    setTotpError("รหัส 2FA ไม่ถูกต้อง")
+                    return
+                }
+                setTotpError(res.error.message || "รหัสไม่ถูกต้อง")
+                return
+            }
+
+            setTotpSuccess("เปิดใช้งาน 2FA สำเร็จ!")
+            setTotpStep("done")
+            await refetch()
+            setTimeout(() => {
+                setTotpSuccess("")
+                setTotpStep("idle")
+                setTotpPassword("")
+                setVerifyCode("")
+                setQrDataUrl("")
+                setTotpUri("")
+                setBackupCodes([])
+            }, 5000)
+        } catch {
+            setTotpError("เกิดข้อผิดพลาดในการยืนยัน")
+        } finally {
+            setTotpLoading(false)
+        }
+    }
+
+    const handleDisableTotp = async () => {
+        if (!disablePassword) {
+            setTotpError("กรุณากรอกรหัสผ่านเพื่อปิด 2FA")
+            return
+        }
+
+        setDisableLoading(true)
+        setTotpError("")
+
+        try {
+            const res = await authClient.twoFactor.disable({
+                password: disablePassword,
+            })
+
+            if (res.error) {
+                if (res.error.code === "INVALID_PASSWORD") {
+                    setTotpError("รหัสผ่านไม่ถูกต้อง")
+                    return
+                }
+                setTotpError(res.error.message || "เกิดข้อผิดพลาด")
+                return
+            }
+
+            setTotpSuccess("ปิด 2FA สำเร็จ!")
+            setDisablePassword("")
+            await refetch()
+            setTimeout(() => setTotpSuccess(""), 3000)
+        } catch {
+            setTotpError("เกิดข้อผิดพลาดในการปิด 2FA")
+        } finally {
+            setDisableLoading(false)
+        }
+    }
+
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text)
+    }
+
     if (isPending) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -117,6 +288,8 @@ export default function ProfileForm() {
     const initials = (session.user?.name || "U")
         .split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     const userRole = (session.user as { role?: string })?.role || "user"
+    const isTwoFactorEnabled = (session.user as { twoFactorEnabled?: boolean })?.twoFactorEnabled === true
+    const isEmailVerified = session.user?.emailVerified === true
 
     return (
         <div className="mx-auto max-w-2xl space-y-6">
@@ -210,6 +383,61 @@ export default function ProfileForm() {
                 </div>
             </div>
 
+            {/* ── Email Verification Card ── */}
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Mail className="w-5 h-5 text-purple-500" />
+                    สถานะยืนยันอีเมล
+                </h2>
+
+                <div className="flex items-center gap-3 mb-4 p-3 rounded-lg bg-muted/50">
+                    {isEmailVerified ? (
+                        <>
+                            <MailCheck className="w-5 h-5 text-green-500" />
+                            <div>
+                                <p className="text-sm font-medium text-green-700 dark:text-green-400">ยืนยันอีเมลแล้ว</p>
+                                <p className="text-xs text-muted-foreground">อีเมล {session.user?.email} ได้รับการยืนยันแล้ว</p>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <MailX className="w-5 h-5 text-amber-500" />
+                            <div>
+                                <p className="text-sm font-medium text-amber-700 dark:text-amber-400">ยังไม่ได้ยืนยันอีเมล</p>
+                                <p className="text-xs text-muted-foreground">กรุณายืนยันอีเมลเพื่อเปิดใช้งานฟีเจอร์ทั้งหมด</p>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                {emailVerifyError && (
+                    <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2 rounded-lg mb-4">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {emailVerifyError}
+                    </div>
+                )}
+                {emailVerifySuccess && (
+                    <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2 rounded-lg mb-4">
+                        <CheckCircle className="w-4 h-4 shrink-0" />
+                        {emailVerifySuccess}
+                    </div>
+                )}
+
+                {!isEmailVerified && (
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={handleSendVerificationEmail}
+                            disabled={emailVerifySending}
+                            className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition cursor-pointer"
+                        >
+                            {emailVerifySending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                            {emailVerifySending ? "กำลังส่ง..." : "ส่งอีเมลยืนยัน"}
+                        </button>
+                    </div>
+                )}
+            </div>
+
             {/* ── Change Password Card ── */}
             <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
@@ -274,6 +502,206 @@ export default function ProfileForm() {
                         </button>
                     </div>
                 </div>
+            </div>
+
+            {/* ── Two-Factor Authentication Card ── */}
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-purple-500" />
+                    การยืนยันตัวตนสองขั้นตอน (2FA)
+                </h2>
+
+                {/* สถานะปัจจุบัน */}
+                <div className="flex items-center gap-3 mb-6 p-3 rounded-lg bg-muted/50">
+                    {isTwoFactorEnabled ? (
+                        <>
+                            <ShieldCheck className="w-5 h-5 text-green-500" />
+                            <div>
+                                <p className="text-sm font-medium text-green-700 dark:text-green-400">เปิดใช้งานแล้ว</p>
+                                <p className="text-xs text-muted-foreground">บัญชีของคุณได้รับการปกป้องด้วย 2FA</p>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <ShieldOff className="w-5 h-5 text-amber-500" />
+                            <div>
+                                <p className="text-sm font-medium text-amber-700 dark:text-amber-400">ยังไม่เปิดใช้งาน</p>
+                                <p className="text-xs text-muted-foreground">เปิดใช้งาน 2FA เพื่อเพิ่มความปลอดภัย</p>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                {/* Messages */}
+                {totpError && (
+                    <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2 rounded-lg mb-4">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {totpError}
+                    </div>
+                )}
+                {totpSuccess && (
+                    <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2 rounded-lg mb-4">
+                        <CheckCircle className="w-4 h-4 shrink-0" />
+                        {totpSuccess}
+                    </div>
+                )}
+
+                {/* ── ยังไม่เปิด 2FA → แสดงฟอร์มเปิด ── */}
+                {!isTwoFactorEnabled && totpStep === "idle" && (
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            กรอกรหัสผ่านของคุณเพื่อเริ่มตั้งค่า 2FA ด้วยแอป Authenticator (เช่น Google Authenticator, Authy)
+                        </p>
+                        <PasswordField
+                            label="รหัสผ่าน"
+                            value={totpPassword}
+                            onChange={setTotpPassword}
+                            show={showTotpPassword}
+                            onToggle={() => setShowTotpPassword(!showTotpPassword)}
+                            placeholder="กรอกรหัสผ่านของคุณ"
+                        />
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={handleEnableTotp}
+                                disabled={totpLoading}
+                                className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition cursor-pointer"
+                            >
+                                {totpLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
+                                {totpLoading ? "กำลังสร้าง QR Code..." : "เปิดใช้งาน 2FA"}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* ── สแกน QR Code + ยืนยัน ── */}
+                {totpStep === "verify" && (
+                    <div className="space-y-4">
+                        <div className="text-center">
+                            <p className="text-sm font-medium text-foreground mb-3">
+                                สแกน QR Code ด้วยแอป Authenticator
+                            </p>
+                            {qrDataUrl && (
+                                <div className="inline-block p-3 bg-white rounded-xl shadow-sm border border-border">
+                                    <Image src={qrDataUrl} alt="TOTP QR Code" width={200} height={200} unoptimized />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Manual URI */}
+                        {totpUri && (
+                            <div>
+                                <p className="text-xs text-muted-foreground mb-1">หรือกรอก Secret Key ด้วยตนเอง:</p>
+                                <div className="flex gap-2">
+                                    <code className="flex-1 px-2 py-1.5 bg-muted rounded text-xs break-all font-mono">
+                                        {totpUri}
+                                    </code>
+                                    <button
+                                        type="button"
+                                        onClick={() => copyToClipboard(totpUri)}
+                                        className="px-2 py-1.5 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                        title="คัดลอก"
+                                    >
+                                        <Copy className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Backup Codes */}
+                        {backupCodes.length > 0 && (
+                            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                                <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-1.5">
+                                    <KeyRound className="w-4 h-4" />
+                                    Backup Codes — บันทึกไว้ในที่ปลอดภัย!
+                                </p>
+                                <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">
+                                    ใช้สำหรับเข้าสู่ระบบเมื่อไม่มีแอป Authenticator แต่ละรหัสใช้ได้ครั้งเดียว
+                                </p>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {backupCodes.map((code, i) => (
+                                        <code key={i} className="px-2 py-1 bg-white dark:bg-gray-800 rounded text-xs font-mono text-center">
+                                            {code}
+                                        </code>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => copyToClipboard(backupCodes.join("\n"))}
+                                    className="mt-2 text-xs text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                    <Copy className="w-3 h-3" /> คัดลอกทั้งหมด
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Verify Code */}
+                        <div>
+                            <label className="block text-sm font-medium text-foreground mb-1.5">
+                                กรอกรหัส 6 หลักจากแอป Authenticator
+                            </label>
+                            <input
+                                type="text"
+                                value={verifyCode}
+                                onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                placeholder="000000"
+                                maxLength={6}
+                                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm text-center tracking-[0.3em] font-mono focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition"
+                            />
+                        </div>
+
+                        <div className="flex justify-between">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setTotpStep("idle")
+                                    setTotpError("")
+                                    setVerifyCode("")
+                                }}
+                                className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition cursor-pointer"
+                            >
+                                ยกเลิก
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleVerifyTotp}
+                                disabled={totpLoading || verifyCode.length !== 6}
+                                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition cursor-pointer"
+                            >
+                                {totpLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                                {totpLoading ? "กำลังยืนยัน..." : "ยืนยันและเปิดใช้งาน"}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* ── เปิดอยู่แล้ว → แสดงปุ่มปิด ── */}
+                {isTwoFactorEnabled && totpStep === "idle" && (
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            กรอกรหัสผ่านเพื่อปิดการยืนยันตัวตนสองขั้นตอน
+                        </p>
+                        <PasswordField
+                            label="รหัสผ่าน"
+                            value={disablePassword}
+                            onChange={setDisablePassword}
+                            show={showDisablePassword}
+                            onToggle={() => setShowDisablePassword(!showDisablePassword)}
+                            placeholder="กรอกรหัสผ่านของคุณ"
+                        />
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={handleDisableTotp}
+                                disabled={disableLoading}
+                                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition cursor-pointer"
+                            >
+                                {disableLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldOff className="w-4 h-4" />}
+                                {disableLoading ? "กำลังปิด..." : "ปิด 2FA"}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     )
