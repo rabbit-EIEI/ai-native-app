@@ -2,12 +2,14 @@
 // Better Auth + PostgreSQL (Neon)
 
 generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  provider        = "prisma-client"
+  previewFeatures = ["postgresqlExtensions"]
+  output          = "../app/generated/prisma"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [pgvector(map: "vector")]
 }
 
 // ==========================================
@@ -97,4 +99,19 @@ model TwoFactor {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("twoFactor")
+}
+
+// ==========================================
+// RAG Knowledge Base (pgVector)
+// ==========================================
+
+model Document {
+  id        String                       @id @default(cuid())
+  content   String                       // เนื้อหาข้อความ
+  metadata  Json?                        // ข้อมูลเพิ่มเติม (เช่น ชื่อไฟล์, หน้า)
+  embedding Unsupported("vector(1536)")? // เวกเตอร์ขนาด 1536 มิติ (Gemini embedding)
+  createdAt DateTime                     @default(now())
+  updatedAt DateTime                     @updatedAt
+
+  @@map("document")
 }

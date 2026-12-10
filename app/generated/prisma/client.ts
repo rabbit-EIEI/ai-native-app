@@ -66,3 +66,8 @@ export type Verification = Prisma.VerificationModel
  * 
  */
 export type TwoFactor = Prisma.TwoFactorModel
+/**
+ * Model Document
+ * 
+ */
+export type Document = Prisma.DocumentModel
