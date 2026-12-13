@@ -7,6 +7,7 @@ import TechStack from "@/app/(landing)/TechStack"
 import Team from "@/app/(landing)/Team"
 import Testimonial from "@/app/(landing)/Testimonial"
 import Footer from "@/app/(landing)/Footer"
+import ChatButton from "@/components/chat/ChatButton"
 
 export const metadata: Metadata = {
   title: "AI Native App",
@@ -37,6 +38,7 @@ export default function Home() {
       <Team />
       <Testimonial />
       <Footer />
+      <ChatButton />
     </div>
   )
 }

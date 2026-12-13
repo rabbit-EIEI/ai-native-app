@@ -1,21 +1,21 @@
 import { generateRAGResponse, ChatMessage } from "@/lib/rag-service"
-// import { auth } from "@/lib/auth"
-// import { headers } from "next/headers"
+import { handleAIError, withRetry } from "@/lib/error-handler"
+import { prisma } from "@/lib/prisma"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. ตรวจสอบ Authentication (ถ้าต้องการ)
-    // const session = await auth.api.getSession({
-    //   headers: await headers(),
-    // })
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    })
 
-    // if (!session) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    // }
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
-    // 2. อ่านข้อมูลจาก request
-    const { message, history = [] } = await request.json()
+    const { message, sessionId, history: clientHistory = [] } = await request.json()
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return NextResponse.json(
@@ -24,14 +24,71 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // 3. สร้างคำตอบด้วย RAG
-    const response = await generateRAGResponse(
-      message.trim(),
-      Array.isArray(history) ? (history as ChatMessage[]) : [],
-      5 // topK
+    const trimmedMessage = message.trim()
+
+    // 1. ดึง Chat History จาก Database (ถ้ามี sessionId)
+    let history: ChatMessage[] = Array.isArray(clientHistory)
+      ? (clientHistory as ChatMessage[])
+      : []
+
+    if (sessionId) {
+      const chatSession = await prisma.chatSession.findFirst({
+        where: { id: sessionId, userId: session.user.id },
+      })
+
+      if (!chatSession) {
+        return NextResponse.json(
+          { error: "Chat session not found" },
+          { status: 404 }
+        )
+      }
+
+      const previousMessages = await prisma.chatMessage.findMany({
+        where: { sessionId },
+        orderBy: { createdAt: "desc" },
+        take: 20, // จำกัด 20 messages ล่าสุด
+      })
+
+      history = previousMessages.reverse().map((msg) => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      }))
+    }
+
+    // 2. สร้างคำตอบด้วย RAG (พร้อม Retry Logic)
+    const response = await withRetry(
+      () => generateRAGResponse(trimmedMessage, history, 10),
+      3,
+      1000
     )
 
-    // 4. ส่งผลลัพธ์กลับ
+    // 3. บันทึก Messages ลง Database
+    if (sessionId) {
+      await prisma.chatMessage.createMany({
+        data: [
+          {
+            sessionId,
+            role: "user",
+            content: trimmedMessage,
+          },
+          {
+            sessionId,
+            role: "assistant",
+            content: response.answer,
+            sources: response.sources.map((s) => ({
+              source: String(s.metadata?.source ?? "N/A"),
+              similarity: Number(s.similarity),
+            })),
+          },
+        ],
+      })
+
+      await prisma.chatSession.update({
+        where: { id: sessionId },
+        data: { updatedAt: new Date() },
+      })
+    }
+
     return NextResponse.json({
       answer: response.answer,
       sources: response.sources.map((s) => ({
@@ -42,9 +99,11 @@ export async function POST(request: NextRequest) {
       tokensUsed: response.tokensUsed,
     })
   } catch (error: unknown) {
-    console.error("Chat API Error:", error)
-    const message =
-      error instanceof Error ? error.message : "Internal server error"
-    return NextResponse.json({ error: message }, { status: 500 })
+    const aiError = handleAIError(error)
+    console.error("Chat API Error:", aiError, error)
+    return NextResponse.json(
+      { error: aiError.message, code: aiError.code },
+      { status: aiError.statusCode }
+    )
   }
 }
