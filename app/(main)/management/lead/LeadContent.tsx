@@ -314,10 +314,10 @@ export default function LeadContent() {
                             }
                             className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer ${cfg.bg} ${cfg.color}`}
                           >
-                            <option value="new">ใหม่</option>
-                            <option value="contacted">ติดต่อแล้ว</option>
-                            <option value="qualified">มีศักยภาพ</option>
-                            <option value="converted">เป็นลูกค้าแล้ว</option>
+                            <option value="new" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">ใหม่</option>
+                            <option value="contacted" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">ติดต่อแล้ว</option>
+                            <option value="qualified" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">มีศักยภาพ</option>
+                            <option value="converted" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">เป็นลูกค้าแล้ว</option>
                           </select>
                         </td>
                         <td className="py-3 pr-4 text-xs text-muted-foreground whitespace-nowrap">
@@ -406,12 +406,12 @@ export default function LeadContent() {
                 value={selectedLead.status}
                 disabled={updatingId === selectedLead.id}
                 onChange={(e) => updateStatus(selectedLead.id, e.target.value)}
-                className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800"
+                className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
               >
-                <option value="new">ใหม่</option>
-                <option value="contacted">ติดต่อแล้ว</option>
-                <option value="qualified">มีศักยภาพ</option>
-                <option value="converted">เป็นลูกค้าแล้ว</option>
+                <option value="new" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">ใหม่</option>
+                <option value="contacted" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">ติดต่อแล้ว</option>
+                <option value="qualified" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">มีศักยภาพ</option>
+                <option value="converted" className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">เป็นลูกค้าแล้ว</option>
               </select>
 
               <a
