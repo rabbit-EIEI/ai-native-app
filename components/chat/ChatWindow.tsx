@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 
 interface Message {
   id: string
@@ -184,7 +186,12 @@ export default function ChatWindow({ onClose }: ChatWindowProps) {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-100">
-        {messages.map((message) => (
+        {messages
+          .filter(
+            (message) =>
+              !(isLoading && message.role === "assistant" && !message.content)
+          )
+          .map((message) => (
           <div
             key={message.id}
             className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
@@ -196,7 +203,71 @@ export default function ChatWindow({ onClose }: ChatWindowProps) {
                   : "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-bl-md"
               }`}
             >
-              <p className="whitespace-pre-wrap">{message.content}</p>
+              {message.role === "assistant" ? (
+                <div className="prose prose-sm max-w-none text-gray-800 dark:text-gray-100">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      p: ({ children }) => (
+                        <p className="my-1.5 first:mt-0 last:mb-0 leading-relaxed">{children}</p>
+                      ),
+                      strong: ({ children }) => (
+                        <strong className="font-semibold text-gray-900 dark:text-white">{children}</strong>
+                      ),
+                      ul: ({ children }) => (
+                        <ul className="list-disc pl-4 my-1.5 space-y-0.5">{children}</ul>
+                      ),
+                      ol: ({ children }) => (
+                        <ol className="list-decimal pl-4 my-1.5 space-y-0.5">{children}</ol>
+                      ),
+                      li: ({ children }) => (
+                        <li className="leading-relaxed">{children}</li>
+                      ),
+                      table: ({ children }) => (
+                        <div className="overflow-x-auto my-2">
+                          <table className="w-full border-collapse text-xs border border-gray-300 dark:border-gray-600 rounded">
+                            {children}
+                          </table>
+                        </div>
+                      ),
+                      thead: ({ children }) => (
+                        <thead className="bg-gray-200/70 dark:bg-gray-700">{children}</thead>
+                      ),
+                      th: ({ children }) => (
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-1 text-left font-semibold">
+                          {children}
+                        </th>
+                      ),
+                      td: ({ children }) => (
+                        <td className="border border-gray-300 dark:border-gray-600 px-2 py-1">
+                          {children}
+                        </td>
+                      ),
+                      code: ({ children, className }) => {
+                        const isBlock = className?.includes("language-")
+                        return isBlock ? (
+                          <code className={`${className} block bg-gray-900 text-green-300 rounded p-2 my-1.5 text-xs overflow-x-auto`}>
+                            {children}
+                          </code>
+                        ) : (
+                          <code className="bg-gray-200 dark:bg-gray-700 text-pink-600 dark:text-pink-400 rounded px-1 py-0.5 text-xs font-mono">
+                            {children}
+                          </code>
+                        )
+                      },
+                      a: ({ children, href }) => (
+                        <a href={href} className="text-blue-600 dark:text-blue-400 underline" target="_blank" rel="noopener noreferrer">
+                          {children}
+                        </a>
+                      ),
+                    }}
+                  >
+                    {message.content}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              )}
 
               {/* แสดงแหล่งอ้างอิง */}
               {message.sources && message.sources.length > 0 && (
@@ -221,7 +292,7 @@ export default function ChatWindow({ onClose }: ChatWindowProps) {
         ))}
 
         {/* Loading Indicator */}
-        {isLoading && (
+        {isLoading && messages.length > 0 && !messages[messages.length - 1]?.content && (
           <div className="flex justify-start">
             <div className="bg-gray-100 dark:bg-gray-800 rounded-2xl rounded-bl-md px-4 py-3">
               <div className="flex space-x-1">

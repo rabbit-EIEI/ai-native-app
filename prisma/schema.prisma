@@ -162,3 +162,37 @@ model KnowledgeDocument {
 
   @@map("knowledge_document")
 }
+
+// ==========================================
+// Lead Capture Table
+// ==========================================
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  interest  String?
+  source    String   @default("website")
+  status    String   @default("new") // new, contacted, qualified, converted
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("lead")
+}
+
+// ==========================================
+// LINE Group Registration Table
+// ==========================================
+
+model LineGroup {
+  id        String   @id @default(cuid())
+  groupId   String   @unique // LINE Group ID (เช่น Cf224170d...)
+  groupName String?          // ชื่อกลุ่ม (ดึงจาก LINE API)
+  active    Boolean  @default(true) // true = ส่งแจ้งเตือน, false = หยุดส่ง
+  joinedAt  DateTime @default(now()) // วันที่ Bot เข้ากลุ่ม
+  updatedAt DateTime @updatedAt
+
+  @@map("line_group")
+}

@@ -89,6 +89,15 @@ export const auth = betterAuth({
         },
     },
     appName: "AI Native App",
+    trustedOrigins: [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3000",
+        "http://192.168.1.38:3000",
+        "http://192.168.*.*:3000",
+        "https://*.ngrok-free.dev",
+        "https://*.ngrok-free.app",
+    ],
     plugins: [
         adminPlugin({
             ac,

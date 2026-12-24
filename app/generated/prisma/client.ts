@@ -86,3 +86,13 @@ export type ChatMessage = Prisma.ChatMessageModel
  * 
  */
 export type KnowledgeDocument = Prisma.KnowledgeDocumentModel
+/**
+ * Model Lead
+ * 
+ */
+export type Lead = Prisma.LeadModel
+/**
+ * Model LineGroup
+ * 
+ */
+export type LineGroup = Prisma.LineGroupModel

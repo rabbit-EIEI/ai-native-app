@@ -6,6 +6,7 @@ import About from "@/app/(landing)/About"
 import TechStack from "@/app/(landing)/TechStack"
 import Team from "@/app/(landing)/Team"
 import Testimonial from "@/app/(landing)/Testimonial"
+import LeadForm from "@/app/(landing)/LeadForm"
 import Footer from "@/app/(landing)/Footer"
 import ChatButton from "@/components/chat/ChatButton"
 
@@ -37,6 +38,7 @@ export default function Home() {
       <TechStack />
       <Team />
       <Testimonial />
+      <LeadForm />
       <Footer />
       <ChatButton />
     </div>
