@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { canAccessFullChat } from "@/lib/rbac"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -11,6 +12,10 @@ export async function GET() {
 
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  if (!canAccessFullChat(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const chatSessions = await prisma.chatSession.findMany({
@@ -35,6 +40,10 @@ export async function POST(request: NextRequest) {
 
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  if (!canAccessFullChat(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const body = await request.json().catch(() => ({}))

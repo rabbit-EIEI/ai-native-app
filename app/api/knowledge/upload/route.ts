@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { isAdminRole, normalizeVisibility } from "@/lib/rbac"
 import { extractTextWithGeminiOCR } from "@/lib/gemini"
 import { parse as csvParse } from "csv-parse/sync"
 import ExcelJS from "exceljs"
@@ -144,10 +145,14 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
 
   const formData = await request.formData()
   const file = formData.get("file") as File | null
   const title = formData.get("title") as string | null
+  const visibility = normalizeVisibility(formData.get("visibility"))
 
   if (!file) {
     return NextResponse.json({ error: "No file uploaded" }, { status: 400 })
@@ -195,6 +200,7 @@ export async function POST(request: NextRequest) {
         source: file.name,
         fileType: extension,
         fileSize: file.size,
+        visibility,
         createdBy: session.user.id,
       },
     })

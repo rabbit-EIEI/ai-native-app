@@ -41,6 +41,7 @@ export type KnowledgeDocumentMinAggregateOutputType = {
   source: string | null
   fileType: string | null
   fileSize: number | null
+  visibility: string | null
   isIndexed: boolean | null
   createdBy: string | null
   createdAt: Date | null
@@ -54,6 +55,7 @@ export type KnowledgeDocumentMaxAggregateOutputType = {
   source: string | null
   fileType: string | null
   fileSize: number | null
+  visibility: string | null
   isIndexed: boolean | null
   createdBy: string | null
   createdAt: Date | null
@@ -67,6 +69,7 @@ export type KnowledgeDocumentCountAggregateOutputType = {
   source: number
   fileType: number
   fileSize: number
+  visibility: number
   isIndexed: number
   createdBy: number
   createdAt: number
@@ -90,6 +93,7 @@ export type KnowledgeDocumentMinAggregateInputType = {
   source?: true
   fileType?: true
   fileSize?: true
+  visibility?: true
   isIndexed?: true
   createdBy?: true
   createdAt?: true
@@ -103,6 +107,7 @@ export type KnowledgeDocumentMaxAggregateInputType = {
   source?: true
   fileType?: true
   fileSize?: true
+  visibility?: true
   isIndexed?: true
   createdBy?: true
   createdAt?: true
@@ -116,6 +121,7 @@ export type KnowledgeDocumentCountAggregateInputType = {
   source?: true
   fileType?: true
   fileSize?: true
+  visibility?: true
   isIndexed?: true
   createdBy?: true
   createdAt?: true
@@ -216,6 +222,7 @@ export type KnowledgeDocumentGroupByOutputType = {
   source: string | null
   fileType: string | null
   fileSize: number | null
+  visibility: string
   isIndexed: boolean
   createdBy: string
   createdAt: Date
@@ -252,6 +259,7 @@ export type KnowledgeDocumentWhereInput = {
   source?: Prisma.StringNullableFilter<"KnowledgeDocument"> | string | null
   fileType?: Prisma.StringNullableFilter<"KnowledgeDocument"> | string | null
   fileSize?: Prisma.IntNullableFilter<"KnowledgeDocument"> | number | null
+  visibility?: Prisma.StringFilter<"KnowledgeDocument"> | string
   isIndexed?: Prisma.BoolFilter<"KnowledgeDocument"> | boolean
   createdBy?: Prisma.StringFilter<"KnowledgeDocument"> | string
   createdAt?: Prisma.DateTimeFilter<"KnowledgeDocument"> | Date | string
@@ -265,6 +273,7 @@ export type KnowledgeDocumentOrderByWithRelationInput = {
   source?: Prisma.SortOrderInput | Prisma.SortOrder
   fileType?: Prisma.SortOrderInput | Prisma.SortOrder
   fileSize?: Prisma.SortOrderInput | Prisma.SortOrder
+  visibility?: Prisma.SortOrder
   isIndexed?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -281,6 +290,7 @@ export type KnowledgeDocumentWhereUniqueInput = Prisma.AtLeast<{
   source?: Prisma.StringNullableFilter<"KnowledgeDocument"> | string | null
   fileType?: Prisma.StringNullableFilter<"KnowledgeDocument"> | string | null
   fileSize?: Prisma.IntNullableFilter<"KnowledgeDocument"> | number | null
+  visibility?: Prisma.StringFilter<"KnowledgeDocument"> | string
   isIndexed?: Prisma.BoolFilter<"KnowledgeDocument"> | boolean
   createdBy?: Prisma.StringFilter<"KnowledgeDocument"> | string
   createdAt?: Prisma.DateTimeFilter<"KnowledgeDocument"> | Date | string
@@ -294,6 +304,7 @@ export type KnowledgeDocumentOrderByWithAggregationInput = {
   source?: Prisma.SortOrderInput | Prisma.SortOrder
   fileType?: Prisma.SortOrderInput | Prisma.SortOrder
   fileSize?: Prisma.SortOrderInput | Prisma.SortOrder
+  visibility?: Prisma.SortOrder
   isIndexed?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -315,6 +326,7 @@ export type KnowledgeDocumentScalarWhereWithAggregatesInput = {
   source?: Prisma.StringNullableWithAggregatesFilter<"KnowledgeDocument"> | string | null
   fileType?: Prisma.StringNullableWithAggregatesFilter<"KnowledgeDocument"> | string | null
   fileSize?: Prisma.IntNullableWithAggregatesFilter<"KnowledgeDocument"> | number | null
+  visibility?: Prisma.StringWithAggregatesFilter<"KnowledgeDocument"> | string
   isIndexed?: Prisma.BoolWithAggregatesFilter<"KnowledgeDocument"> | boolean
   createdBy?: Prisma.StringWithAggregatesFilter<"KnowledgeDocument"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"KnowledgeDocument"> | Date | string
@@ -328,6 +340,7 @@ export type KnowledgeDocumentCreateInput = {
   source?: string | null
   fileType?: string | null
   fileSize?: number | null
+  visibility?: string
   isIndexed?: boolean
   createdBy: string
   createdAt?: Date | string
@@ -341,6 +354,7 @@ export type KnowledgeDocumentUncheckedCreateInput = {
   source?: string | null
   fileType?: string | null
   fileSize?: number | null
+  visibility?: string
   isIndexed?: boolean
   createdBy: string
   createdAt?: Date | string
@@ -354,6 +368,7 @@ export type KnowledgeDocumentUpdateInput = {
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  visibility?: Prisma.StringFieldUpdateOperationsInput | string
   isIndexed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -367,6 +382,7 @@ export type KnowledgeDocumentUncheckedUpdateInput = {
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  visibility?: Prisma.StringFieldUpdateOperationsInput | string
   isIndexed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -380,6 +396,7 @@ export type KnowledgeDocumentCreateManyInput = {
   source?: string | null
   fileType?: string | null
   fileSize?: number | null
+  visibility?: string
   isIndexed?: boolean
   createdBy: string
   createdAt?: Date | string
@@ -393,6 +410,7 @@ export type KnowledgeDocumentUpdateManyMutationInput = {
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  visibility?: Prisma.StringFieldUpdateOperationsInput | string
   isIndexed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -406,6 +424,7 @@ export type KnowledgeDocumentUncheckedUpdateManyInput = {
   source?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  visibility?: Prisma.StringFieldUpdateOperationsInput | string
   isIndexed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,6 +438,7 @@ export type KnowledgeDocumentCountOrderByAggregateInput = {
   source?: Prisma.SortOrder
   fileType?: Prisma.SortOrder
   fileSize?: Prisma.SortOrder
+  visibility?: Prisma.SortOrder
   isIndexed?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -436,6 +456,7 @@ export type KnowledgeDocumentMaxOrderByAggregateInput = {
   source?: Prisma.SortOrder
   fileType?: Prisma.SortOrder
   fileSize?: Prisma.SortOrder
+  visibility?: Prisma.SortOrder
   isIndexed?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -449,6 +470,7 @@ export type KnowledgeDocumentMinOrderByAggregateInput = {
   source?: Prisma.SortOrder
   fileType?: Prisma.SortOrder
   fileSize?: Prisma.SortOrder
+  visibility?: Prisma.SortOrder
   isIndexed?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -476,6 +498,7 @@ export type KnowledgeDocumentSelect<ExtArgs extends runtime.Types.Extensions.Int
   source?: boolean
   fileType?: boolean
   fileSize?: boolean
+  visibility?: boolean
   isIndexed?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -489,6 +512,7 @@ export type KnowledgeDocumentSelectCreateManyAndReturn<ExtArgs extends runtime.T
   source?: boolean
   fileType?: boolean
   fileSize?: boolean
+  visibility?: boolean
   isIndexed?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -502,6 +526,7 @@ export type KnowledgeDocumentSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   source?: boolean
   fileType?: boolean
   fileSize?: boolean
+  visibility?: boolean
   isIndexed?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -515,13 +540,14 @@ export type KnowledgeDocumentSelectScalar = {
   source?: boolean
   fileType?: boolean
   fileSize?: boolean
+  visibility?: boolean
   isIndexed?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type KnowledgeDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "content" | "source" | "fileType" | "fileSize" | "isIndexed" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["knowledgeDocument"]>
+export type KnowledgeDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "content" | "source" | "fileType" | "fileSize" | "visibility" | "isIndexed" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["knowledgeDocument"]>
 
 export type $KnowledgeDocumentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "KnowledgeDocument"
@@ -533,6 +559,7 @@ export type $KnowledgeDocumentPayload<ExtArgs extends runtime.Types.Extensions.I
     source: string | null
     fileType: string | null
     fileSize: number | null
+    visibility: string
     isIndexed: boolean
     createdBy: string
     createdAt: Date
@@ -966,6 +993,7 @@ export interface KnowledgeDocumentFieldRefs {
   readonly source: Prisma.FieldRef<"KnowledgeDocument", 'String'>
   readonly fileType: Prisma.FieldRef<"KnowledgeDocument", 'String'>
   readonly fileSize: Prisma.FieldRef<"KnowledgeDocument", 'Int'>
+  readonly visibility: Prisma.FieldRef<"KnowledgeDocument", 'String'>
   readonly isIndexed: Prisma.FieldRef<"KnowledgeDocument", 'Boolean'>
   readonly createdBy: Prisma.FieldRef<"KnowledgeDocument", 'String'>
   readonly createdAt: Prisma.FieldRef<"KnowledgeDocument", 'DateTime'>

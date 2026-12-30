@@ -13,6 +13,7 @@ interface KnowledgeDocument {
   source: string | null
   fileType: string | null
   fileSize: number | null
+  visibility: "public" | "internal"
   isIndexed: boolean
   createdAt: string
   updatedAt: string
@@ -24,9 +25,14 @@ export default function KnowledgeBase() {
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([])
   const [selectedDoc, setSelectedDoc] = useState<KnowledgeDocument | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "public" | "internal">("all")
   const [isLoading, setIsLoading] = useState(true)
   const [mode, setMode] = useState<"view" | "new" | "edit">("view")
-  const [formData, setFormData] = useState({ title: "", content: "" })
+  const [formData, setFormData] = useState<{
+    title: string
+    content: string
+    visibility: "public" | "internal"
+  }>({ title: "", content: "", visibility: "public" })
   const [isSaving, setIsSaving] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -44,7 +50,10 @@ export default function KnowledgeBase() {
   const loadDocuments = useCallback(async () => {
     setIsLoading(true)
     try {
-      const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ""
+      const qs = new URLSearchParams()
+      if (searchQuery) qs.set("search", searchQuery)
+      if (visibilityFilter !== "all") qs.set("visibility", visibilityFilter)
+      const params = qs.toString() ? `?${qs.toString()}` : ""
       const res = await fetch(`/api/knowledge${params}`)
       const data = (await res.json()) as {
         documents?: KnowledgeDocument[]
@@ -61,7 +70,7 @@ export default function KnowledgeBase() {
     } finally {
       setIsLoading(false)
     }
-  }, [searchQuery])
+  }, [searchQuery, visibilityFilter])
 
   useEffect(() => {
     loadDocuments()
@@ -164,7 +173,7 @@ export default function KnowledgeBase() {
               type="button"
               onClick={() => {
                 setMode("new")
-                setFormData({ title: "", content: "" })
+                setFormData({ title: "", content: "", visibility: "public" })
                 setSelectedDoc(null)
                 setErrorMessage("")
               }}
@@ -180,6 +189,30 @@ export default function KnowledgeBase() {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500"
           />
+          <div className="flex gap-1.5 mt-2.5">
+            {(
+              [
+                { key: "all", label: "ทั้งหมด" },
+                { key: "public", label: "Public" },
+                { key: "internal", label: "Internal" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setVisibilityFilter(item.key)}
+                className={`flex-1 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
+                  visibilityFilter === item.key
+                    ? item.key === "internal"
+                      ? "bg-amber-600 text-white"
+                      : "bg-blue-600 text-white"
+                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Document List */}
@@ -214,16 +247,25 @@ export default function KnowledgeBase() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
                   {doc.content}
                 </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-gray-400">
-                    Updated {new Date(doc.updatedAt).toLocaleDateString("th-TH")}
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span
+                    className={`text-[11px] font-medium px-1.5 py-0.5 rounded ${
+                      doc.visibility === "internal"
+                        ? "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
+                        : "bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300"
+                    }`}
+                  >
+                    {doc.visibility === "internal" ? "🔒 Internal" : "🌐 Public"}
                   </span>
                   {doc.isIndexed && (
-                    <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-1.5 py-0.5 rounded">
                       ✓ Indexed
                     </span>
                   )}
                 </div>
+                <span className="block text-[11px] text-gray-400 mt-1">
+                  Updated {new Date(doc.updatedAt).toLocaleDateString("th-TH")}
+                </span>
               </button>
             ))
           )}
@@ -259,32 +301,47 @@ export default function KnowledgeBase() {
           <>
             <div className="flex items-center justify-between gap-4 px-6 py-4 border-b dark:border-gray-700 bg-white dark:bg-gray-900">
               <div className="min-w-0">
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white truncate">
-                  {selectedDoc.title}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white truncate">
+                    {selectedDoc.title}
+                  </h2>
+                  <span
+                    className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
+                      selectedDoc.visibility === "internal"
+                        ? "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
+                        : "bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300"
+                    }`}
+                  >
+                    {selectedDoc.visibility === "internal" ? "🔒 Internal" : "🌐 Public"}
+                  </span>
+                </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Last updated: {new Date(selectedDoc.updatedAt).toLocaleString("th-TH")}
                   {selectedDoc.source && ` • Source: ${selectedDoc.source}`}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {!selectedDoc.isIndexed && (
-                  <button
-                    type="button"
-                    onClick={() => handleIndex(selectedDoc.id)}
-                    disabled={isIndexing}
-                    className="text-sm px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-                  >
-                    {isIndexing ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        กำลัง Index...
-                      </>
-                    ) : (
-                      "🧠 Index to AI"
-                    )}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleIndex(selectedDoc.id)}
+                  disabled={isIndexing}
+                  className={`text-sm px-4 py-2 text-white rounded-lg transition disabled:opacity-50 flex items-center gap-2 cursor-pointer ${
+                    selectedDoc.isIndexed
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-green-600 hover:bg-green-700"
+                  }`}
+                >
+                  {isIndexing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      กำลัง Index...
+                    </>
+                  ) : selectedDoc.isIndexed ? (
+                    "🔄 Re-index"
+                  ) : (
+                    "🧠 Index to AI"
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(true)}
@@ -296,7 +353,11 @@ export default function KnowledgeBase() {
                   type="button"
                   onClick={() => {
                     setMode("edit")
-                    setFormData({ title: selectedDoc.title, content: selectedDoc.content })
+                    setFormData({
+                      title: selectedDoc.title,
+                      content: selectedDoc.content,
+                      visibility: selectedDoc.visibility === "internal" ? "internal" : "public",
+                    })
                     setErrorMessage("")
                   }}
                   className="text-sm px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-1 cursor-pointer"
@@ -343,6 +404,52 @@ export default function KnowledgeBase() {
             </div>
             <div className="flex-1 overflow-y-auto p-6">
               <div className="max-w-3xl mx-auto space-y-4">
+                {/* Visibility Selector */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    สิทธิ์การเข้าถึงเอกสาร (Visibility)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData({ ...formData, visibility: "public" })
+                      }
+                      className={`text-left p-3 rounded-lg border transition cursor-pointer ${
+                        formData.visibility === "public"
+                          ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40 ring-2 ring-sky-500/30"
+                          : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                      }`}
+                    >
+                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                        🌐 Public (สาธารณะ)
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        แสดงให้ลูกค้าหน้าเว็บ, LINE Bot และทุก Role ถามได้
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData({ ...formData, visibility: "internal" })
+                      }
+                      className={`text-left p-3 rounded-lg border transition cursor-pointer ${
+                        formData.visibility === "internal"
+                          ? "border-amber-500 bg-amber-50 dark:bg-amber-950/40 ring-2 ring-amber-500/30"
+                          : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                      }`}
+                    >
+                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                        🔒 Internal (ภายในองค์กร)
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        ถามได้เฉพาะ Admin และ Manager บนหน้า /chat เท่านั้น
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
                 {/* File Upload (เฉพาะ mode new) */}
                 {mode === "new" && (
                   <>
@@ -351,6 +458,7 @@ export default function KnowledgeBase() {
                         อัปโหลดไฟล์ (ไม่จำเป็น)
                       </label>
                       <FileUpload
+                        visibility={formData.visibility}
                         onUploadSuccess={() => {
                           loadDocuments()
                           setMode("view")
@@ -414,7 +522,7 @@ export default function KnowledgeBase() {
                 type="button"
                 onClick={() => {
                   setMode("new")
-                  setFormData({ title: "", content: "" })
+                  setFormData({ title: "", content: "", visibility: "public" })
                   setErrorMessage("")
                 }}
                 className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition flex items-center gap-2 mx-auto cursor-pointer"

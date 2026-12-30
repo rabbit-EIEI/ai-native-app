@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { isAdminRole, normalizeVisibility } from "@/lib/rbac"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -11,6 +12,9 @@ export async function GET(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params
@@ -35,9 +39,12 @@ export async function PUT(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
 
   const { id } = await params
-  const { title, content } = await request.json()
+  const { title, content, visibility } = await request.json()
 
   if (
     !title ||
@@ -58,14 +65,35 @@ export async function PUT(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
+  const nextTitle = title.trim()
+  const nextContent = content.trim()
+  const nextVisibility =
+    visibility !== undefined
+      ? normalizeVisibility(visibility)
+      : normalizeVisibility(existing.visibility)
+  const contentChanged = nextContent !== existing.content
+
   const document = await prisma.knowledgeDocument.update({
     where: { id },
     data: {
-      title: title.trim(),
-      content: content.trim(),
-      isIndexed: false, // ต้อง re-index ใหม่
+      title: nextTitle,
+      content: nextContent,
+      visibility: nextVisibility,
+      isIndexed: contentChanged ? false : existing.isIndexed, // ถ้าเนื้อหาเปลี่ยนต้อง re-index ใหม่
     },
   })
+
+  // ซิงก์ visibility ไปยัง chunks เดิมใน Vector DB ทันที (ป้องกันข้อมูลรั่วเมื่อสลับ Public ↔ Internal)
+  await prisma.$executeRaw`
+    UPDATE document
+    SET metadata = jsonb_set(
+      COALESCE(metadata, '{}'::jsonb),
+      '{visibility}',
+      to_jsonb(${nextVisibility}::text),
+      true
+    )
+    WHERE metadata->>'documentId' = ${id}
+  `
 
   return NextResponse.json({ document })
 }
@@ -78,6 +106,9 @@ export async function DELETE(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params

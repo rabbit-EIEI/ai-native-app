@@ -1397,6 +1397,7 @@ export const KnowledgeDocumentScalarFieldEnum = {
   source: 'source',
   fileType: 'fileType',
   fileSize: 'fileSize',
+  visibility: 'visibility',
   isIndexed: 'isIndexed',
   createdBy: 'createdBy',
   createdAt: 'createdAt',

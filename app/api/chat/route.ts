@@ -1,5 +1,10 @@
 import { generateRAGResponse, ChatMessage } from "@/lib/rag-service"
 import { handleAIError, withRetry } from "@/lib/error-handler"
+import {
+  canAccessFullChat,
+  canAccessInternalDocs,
+  DocumentVisibility,
+} from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { headers } from "next/headers"
@@ -13,6 +18,10 @@ export async function POST(request: NextRequest) {
 
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    if (!canAccessFullChat(session.user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const { message, sessionId, history: clientHistory = [] } = await request.json()
@@ -55,9 +64,16 @@ export async function POST(request: NextRequest) {
       }))
     }
 
-    // 2. สร้างคำตอบด้วย RAG (พร้อม Retry Logic)
+    // 2. สร้างคำตอบด้วย RAG ตามสิทธิ์ visibility (พร้อม Retry Logic)
+    const allowedVisibilities: DocumentVisibility[] = canAccessInternalDocs(
+      session.user.role
+    )
+      ? ["public", "internal"]
+      : ["public"]
+
     const response = await withRetry(
-      () => generateRAGResponse(trimmedMessage, history, 10),
+      () =>
+        generateRAGResponse(trimmedMessage, history, 10, allowedVisibilities),
       3,
       1000
     )

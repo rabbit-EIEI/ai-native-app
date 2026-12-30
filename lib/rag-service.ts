@@ -1,6 +1,7 @@
 import { ai } from "@/lib/gemini"
 import { searchDocuments, SearchResult } from "@/lib/vector-search"
 import { withRetry } from "@/lib/error-handler"
+import { DocumentVisibility } from "@/lib/rbac"
 
 // กำหนดโครงสร้างของข้อความในแชท
 export interface ChatMessage {
@@ -35,11 +36,12 @@ export const SYSTEM_PROMPT = `คุณคือ AI Assistant ประจำร
 export async function generateRAGResponse(
   userMessage: string,
   chatHistory: ChatMessage[] = [],
-  topK: number = 10
+  topK: number = 10,
+  allowedVisibilities: DocumentVisibility[] = ["public"]
 ): Promise<RAGResponse> {
-  // 1. ค้นหาเอกสารที่เกี่ยวข้อง (พร้อม Retry Logic)
+  // 1. ค้นหาเอกสารที่เกี่ยวข้อง (พร้อม Retry Logic และกรองตาม visibility)
   const searchResults = await withRetry(
-    () => searchDocuments(userMessage, topK),
+    () => searchDocuments(userMessage, topK, 0.3, allowedVisibilities),
     3,
     1000
   )

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { isAdminRole, normalizeVisibility } from "@/lib/rbac"
 import { ingestText } from "@/lib/ingestion"
 import { handleAIError } from "@/lib/error-handler"
 import { headers } from "next/headers"
@@ -13,6 +14,9 @@ export async function POST(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params
@@ -37,6 +41,7 @@ export async function POST(
     const { chunksCount } = await ingestText(document.content, {
       source: document.source || document.title,
       documentId: document.id,
+      visibility: normalizeVisibility(document.visibility),
     })
 
     // อัปเดตสถานะ

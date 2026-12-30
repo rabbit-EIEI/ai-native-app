@@ -149,16 +149,17 @@ model ChatMessage {
 // ==========================================
 
 model KnowledgeDocument {
-  id        String   @id @default(cuid())
-  title     String
-  content   String   @db.Text
-  source    String?              // ชื่อไฟล์ต้นฉบับ (ถ้าอัปโหลด)
-  fileType  String?              // "pdf" | "csv" | "txt" | "md" | "docx" | "doc" | "xlsx" | "manual"
-  fileSize  Int?                 // ขนาดไฟล์ (bytes)
-  isIndexed Boolean  @default(false) // ถูก process เข้า Vector DB แล้วหรือยัง
-  createdBy String               // userId ของผู้สร้าง
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  title      String
+  content    String   @db.Text
+  source     String?              // ชื่อไฟล์ต้นฉบับ (ถ้าอัปโหลด)
+  fileType   String?              // "pdf" | "csv" | "txt" | "md" | "docx" | "doc" | "xlsx" | "manual"
+  fileSize   Int?                 // ขนาดไฟล์ (bytes)
+  visibility String   @default("public") // "public" | "internal"
+  isIndexed  Boolean  @default(false) // ถูก process เข้า Vector DB แล้วหรือยัง
+  createdBy  String               // userId ของผู้สร้าง
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@map("knowledge_document")
 }

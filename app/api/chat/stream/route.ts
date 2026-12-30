@@ -2,6 +2,11 @@ import { ai } from "@/lib/gemini"
 import { ChatMessage, SYSTEM_PROMPT } from "@/lib/rag-service"
 import { searchDocuments } from "@/lib/vector-search"
 import { handleAIError, withRetry } from "@/lib/error-handler"
+import {
+  canAccessFullChat,
+  canAccessInternalDocs,
+  DocumentVisibility,
+} from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { headers } from "next/headers"
@@ -59,7 +64,14 @@ export async function POST(request: NextRequest) {
       ? (clientHistory as ChatMessage[])
       : []
 
-    if (session && sessionId) {
+    if (sessionId) {
+      if (!session) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      }
+      if (!canAccessFullChat(session.user.role)) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      }
+
       const chatSession = await prisma.chatSession.findFirst({
         where: { id: sessionId, userId: session.user.id },
       })
@@ -83,9 +95,14 @@ export async function POST(request: NextRequest) {
       }))
     }
 
-    // 3. ค้นหาเอกสารที่เกี่ยวข้อง (พร้อม Retry Logic)
+    // 3. ค้นหาเอกสารที่เกี่ยวข้องตามสิทธิ์ visibility (พร้อม Retry Logic)
+    const allowedVisibilities: DocumentVisibility[] =
+      session && canAccessInternalDocs(session.user.role)
+        ? ["public", "internal"]
+        : ["public"]
+
     const searchResults = await withRetry(
-      () => searchDocuments(trimmedMessage, 10),
+      () => searchDocuments(trimmedMessage, 10, 0.3, allowedVisibilities),
       3,
       1000
     )

@@ -32,7 +32,7 @@ export const sidebarData: NavSectionType[] = [
         ],
     },
     {
-        // AI & Data — ทุก role เห็น (ไม่มี allowedRoles)
+        // AI & Data — ทุก role ที่ล็อกอินเข้าใช้งานได้ (สิทธิ์เอกสาร internal คุมฝั่ง API)
         title: "AI & Data",
         items: [
             { title: "Chat", href: "/chat", icon: MessageCircle },

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma"
 import { generateEmbedding } from "@/lib/gemini"
 import { splitTextIntoChunks } from "@/lib/text-splitter"
 import { withRetry } from "@/lib/error-handler"
+import { DocumentVisibility } from "@/lib/rbac"
 
 /**
  * Ingest text content into Vector DB
@@ -12,9 +13,10 @@ export async function ingestText(
   options: {
     source?: string
     documentId?: string
+    visibility?: DocumentVisibility
   } = {}
 ): Promise<{ chunksCount: number }> {
-  const { source = "unknown", documentId } = options
+  const { source = "unknown", documentId, visibility = "public" } = options
 
   // 1. แบ่งเป็น chunks
   const chunks = splitTextIntoChunks(content, {
@@ -46,7 +48,7 @@ export async function ingestText(
       VALUES (
         ${`doc_${Date.now()}_${i}`},
         ${chunk.content},
-        ${JSON.stringify({ ...chunk.metadata, documentId })}::jsonb,
+        ${JSON.stringify({ ...chunk.metadata, documentId, visibility })}::jsonb,
         ${embeddingStr}::vector,
         NOW(),
         NOW()

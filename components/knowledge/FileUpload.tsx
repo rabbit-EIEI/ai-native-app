@@ -4,9 +4,13 @@ import { useState, useRef } from "react"
 
 interface FileUploadProps {
   onUploadSuccess: () => void
+  visibility?: "public" | "internal"
 }
 
-export default function FileUpload({ onUploadSuccess }: FileUploadProps) {
+export default function FileUpload({
+  onUploadSuccess,
+  visibility = "public",
+}: FileUploadProps) {
   const [isUploading, setIsUploading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null)
@@ -33,6 +37,7 @@ export default function FileUpload({ onUploadSuccess }: FileUploadProps) {
       try {
         const formData = new FormData()
         formData.append("file", file)
+        formData.append("visibility", visibility)
 
         const res = await fetch("/api/knowledge/upload", {
           method: "POST",
